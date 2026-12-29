@@ -93,8 +93,9 @@ calibrate on a star, solve, push as told but not exactly, solve again.
 
 Ten openly licensed photos with exposures of 0.17 to 3 s all solve, shrunk to
 1920 pixels to match live video. They include an iPhone 16 Pro and 17 Pro Max.
-In nine, the center is within 5 arcminutes of Astrometry.net's solver, which found
-no reliable answer for the tenth. Eight are regression tests in
+In eight, the center is within 5 arcminutes of Astrometry.net's solver. It found no
+reliable answer for the other two, but there the brightest star is where the solution
+puts Arcturus and Polaris. The eight are regression tests in
 `src/solver/fixtures/photos.json`.
 
 - Cropped and zoomed photos need the `zoom` option. Ultra-wide (0.5x) lenses
