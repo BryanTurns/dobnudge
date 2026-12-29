@@ -167,7 +167,8 @@ export class SkyRenderer {
     labels.push(...cardinal.filter((l) => l !== null));
 
     if (!scene.named) labels.length = 0;
-    const center = scene.named ? pick(drawn, width / 2, height / 2, CENTER_RADIUS) : null;
+    // Unnamed stars are everywhere and say nothing. They can still be tapped.
+    const center = scene.named ? pick(drawn.filter((d) => d.object.label), width / 2, height / 2, CENTER_RADIUS) : null;
     const marked = scene.selected ? drawn.find((d) => d.object.id === scene.selected!.id) : center;
     if (marked?.object.label) {
       const own = labels.find((l) => l.key === marked.object.id);
