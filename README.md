@@ -25,6 +25,20 @@ Phone cameras only work on pages served over HTTPS.
 Photos in `photos/` are ignored by Git, because phone originals can contain your
 location.
 
+## Host it yourself
+
+Needs Docker with Compose.
+
+```sh
+git clone https://github.com/BryanTurns/dobnudge.git
+cd dobnudge
+docker compose up -d --build
+```
+
+This serves the app over plain HTTP on port 8080. To use the camera, put it
+behind a reverse proxy with an HTTPS certificate your phone trusts. To update,
+run `git pull` and then the last command again.
+
 ## License
 
 [MIT](LICENSE). Bundled catalogs may have their own licenses, listed alongside
