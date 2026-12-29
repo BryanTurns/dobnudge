@@ -6,7 +6,7 @@ import { pick, SkyRenderer, TOUCH_RADIUS, type DrawnObject } from "./draw";
 import { magneticDeclination } from "./magnetic";
 import { apply, DEG, transpose, wrap } from "./math";
 import { Pointing, type Mark, type OrientationReading } from "./pointing";
-import { clampFov, dragLevel, earthAngles, levelCamera, unprojectView, type View } from "./projection";
+import { clampFov, dragLevel, earthAngles, guideTo, levelCamera, unprojectView, viewScale, type View } from "./projection";
 import type { SkyObject } from "./sky-data";
 import { SensorLog } from "./sensor-log";
 import { earthFromPhone, possibleHeadings } from "./sensors";
@@ -41,6 +41,8 @@ let hand = { az: 180 * DEG, alt: 35 * DEG };
 let camera: Mat3 = levelCamera(hand.az, hand.alt);
 let drawn: DrawnObject[] = [];
 let selected: SkyObject | null = null;
+/** Pointing an arrow at the selected object until it reaches the ring. */
+let guiding = false;
 let alignedOn = "";
 let mark: Mark | null = null;
 let aligning = false;
@@ -238,6 +240,9 @@ function resize(): void {
 /** Following the phone without knowing where north is, so any name would be a wrong one. */
 const lost = () => following && pointing.state === "none";
 
+/** Pixels. */
+const RING = 26;
+
 let running = false;
 let textAt = 0;
 
@@ -255,9 +260,13 @@ function frame(now: number): void {
     earthFromSky = sky.data.earthFromSky(place, new Date());
   }
   camera = (following && pointing.cameraFromEarth(screenAngle())) || levelCamera(hand.az, hand.alt);
+  if (guiding && selected && !lost()) {
+    const { angle } = guideTo(apply(camera, apply(earthFromSky!, selected.vector)));
+    if (angle < Math.max(1 * DEG, RING / viewScale(view))) guiding = false;
+  }
   const result = renderer.draw({
     view, cameraFromEarth: camera, earthFromSky: earthFromSky!, stars: sky.stars, deepSky: sky.deepSky, bodies,
-    figures: constellationFigures(), selected, named: !lost() || aligning,
+    figures: constellationFigures(), selected, guiding, named: !lost() || aligning,
   });
   drawn = result.drawn;
   // Names that change with every frame can't be read.
@@ -297,6 +306,7 @@ function setText(id: string, text: string): void {
 function facts(object: SkyObject): string {
   const constellation = `in ${sky!.data.constellationOf(object.vector)}`;
   const magnitude = object.magnitude === null ? "" : `, magnitude ${object.magnitude.toFixed(1)}`;
+  if (object.kind === "constellation") return "Constellation";
   if (object.kind === "sun") return `${capital(constellation)}. Never look at it directly or through a telescope.`;
   if (object.kind === "moon") return `${Math.round(object.illuminated! * 100)}% lit, ${constellation}${magnitude}`;
   return `${capital(object.type)} ${constellation}${magnitude}`;
@@ -433,6 +443,7 @@ canvas.addEventListener("pointermove", (event) => {
 const lift = (event: PointerEvent) => {
   fingers.delete(event.pointerId);
   if (event.type === "pointerup" && press && !press.moved && !lost()) {
+    guiding = false;
     selected = pick(drawn, press.x, press.y, TOUCH_RADIUS)?.object ?? null;
     if (selected && !aligning) showCard(true);
   }
@@ -455,6 +466,7 @@ function showCard(open: boolean): void {
 
 $("close-card").addEventListener("click", () => {
   selected = null;
+  guiding = false;
   showCard(false);
 });
 $("show-card").addEventListener("click", () => showCard(true));
@@ -473,6 +485,60 @@ $("follow").addEventListener("click", async () => {
   following = true;
 });
 
+// --- Search ---
+
+const query = $<HTMLInputElement>("query");
+let found: SkyObject[] = [];
+
+function showSearch(open: boolean): void {
+  $("search-panel").hidden = !open;
+  if (!open) return query.blur();
+  query.value = "";
+  renderFound();
+  // Only opens the keyboard when called straight from a tap.
+  query.focus();
+}
+
+function renderFound(): void {
+  if (!sky || !earthFromSky) return;
+  const text = query.value.trim();
+  const toEarth = (o: SkyObject) => apply(earthFromSky!, o.vector);
+  // Before anything is typed, offer what is easiest to find.
+  found = text ? sky.data.searchSky(text, bodies, new Date()) : bodies.filter((o) => o.kind !== "sun" && toEarth(o)[2] > 0 && o.magnitude! < 6);
+  setText("found-title", text ? (found.length ? "" : "Nothing found.") : found.length ? "Up now" : "");
+  $("found").replaceChildren(
+    ...found.map((object) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const where = document.createElement("span");
+      const earth = toEarth(object);
+      where.textContent = earth[2] > 0 ? shortWhere(earth) : "not up";
+      button.append(object.title, where);
+      button.addEventListener("click", () => goTo(object));
+      return button;
+    }),
+  );
+}
+
+/** Moves the view there, or shows the way when the view is tied to the phone. */
+function goTo(object: SkyObject): void {
+  showSearch(false);
+  selected = object;
+  showCard(true);
+  guiding = following;
+  if (following) return;
+  const { az, alt } = earthAngles(apply(earthFromSky!, object.vector));
+  hand = { az, alt };
+}
+
+$("search").addEventListener("click", () => showSearch(true));
+$("search-cancel").addEventListener("click", () => showSearch(false));
+query.addEventListener("input", renderFound);
+$("search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (found[0] && query.value.trim()) goTo(found[0]);
+});
+
 // --- Align ---
 
 const HELP =
@@ -482,6 +548,7 @@ function showAlign(open: boolean): void {
   aligning = open;
   mark = null;
   selected = null;
+  guiding = false;
   $("align-panel").hidden = !open;
   $("bottom").hidden = open;
   $("hud").classList.toggle("aligning", open);

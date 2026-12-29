@@ -4,6 +4,7 @@
  * Nothing here touches the DOM or the network.
  */
 export { search, type Searchable } from "./search";
+export { catalog, catalogPosition, commonName, type CatalogEntry } from "./catalog";
 export { deepSkyObjects, type DeepSkyObject, type DeepSkyType } from "./deep-sky";
 export { calibrationStars, namedStars, starPosition, type NamedStar } from "./stars";
 export { bodyPosition, SOLAR_SYSTEM, type BodyPosition, type SolarSystemBody } from "./solar-system";
@@ -17,6 +18,6 @@ export {
   type CometPosition,
 } from "./comets";
 export { horizonFrame, sunAltitude, toAltAz, type AltAz, type HorizonOptions, type Place } from "./horizon";
-export { pushDirections, pushInDegrees, type Push, type PushInDegrees } from "./push";
+export { carryAim, pushDirections, pushInDegrees, type Push, type PushInDegrees } from "./push";
 export { skyBrightnessFromBortle, whatsUp, type Suggestion, type WhatsUp, type WhatsUpOptions } from "./whats-up";
 export { DATA_CREDITS } from "./credits";

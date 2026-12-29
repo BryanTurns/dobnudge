@@ -2,7 +2,7 @@ import type { Mat3, Vec3 } from "../types";
 import type { ConstellationFigure } from "./constellations";
 import { placeLabels, type LabelRequest } from "./labels";
 import { apply, DEG, multiply } from "./math";
-import { earthVector, projectView, viewScale, type View } from "./projection";
+import { earthVector, guideTo, projectView, viewScale, type View } from "./projection";
 import type { SkyObject } from "./sky-data";
 
 export interface Scene {
@@ -17,6 +17,8 @@ export interface Scene {
   bodies: readonly SkyObject[];
   figures: readonly ConstellationFigure[];
   selected: SkyObject | null;
+  /** Draw an arrow toward the selected object. */
+  guiding: boolean;
   /** False while the direction is unknown, when every name would be on the wrong thing. */
   named: boolean;
 }
@@ -160,6 +162,16 @@ export class SkyRenderer {
       if (above) labels.push(this.label(object.id, object.label, p.x, p.y, radius + 6, 15, -3));
     }
 
+    // Found by searching, but too faint to be drawn otherwise
+    const { selected } = scene;
+    if (selected && selected.kind !== "constellation" && !drawn.some((d) => d.object.id === selected.id)) {
+      const p = place(cameraFromSky, selected.vector);
+      if (p && onScreen(p.x, p.y, 5)) {
+        this.dot(p.x, p.y, 2, "#ff9a88");
+        drawn.push({ object: selected, ...p });
+      }
+    }
+
     const cardinal = COMPASS.map((text, i): LabelRequest | null => {
       const p = place(cameraFromEarth, earthVector(i * 45 * DEG, 0));
       return p && onScreen(p.x, p.y) ? this.label(`compass ${text}`, text, p.x, p.y, 0, 18, -4, true) : null;
@@ -206,7 +218,30 @@ export class SkyRenderer {
       ctx.arc(marked.x, marked.y, 14, 0, 2 * Math.PI);
       ctx.stroke();
     }
+    if (selected && scene.guiding && scene.named) this.arrow(view, apply(cameraFromSky, selected.vector));
     return { drawn, center };
+  }
+
+  private arrow({ width, height }: View, toward: Vec3): void {
+    const { ctx } = this;
+    const { angle, x, y } = guideTo(toward);
+    const at = (along: number, across: number) => [width / 2 + along * x - across * y, height / 2 + along * y + across * x] as const;
+    ctx.beginPath();
+    ctx.moveTo(...at(74, 0));
+    ctx.lineTo(...at(44, 17));
+    ctx.lineTo(...at(51, 0));
+    ctx.lineTo(...at(44, -17));
+    ctx.closePath();
+    ctx.fillStyle = "#ff9a88";
+    ctx.fill();
+    ctx.font = `600 18px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 4;
+    const text = `${Math.round(angle / DEG)}°`;
+    ctx.strokeText(text, ...at(98, 0));
+    ctx.fillText(text, ...at(98, 0));
   }
 
   private dot(x: number, y: number, radius: number, color: string): void {

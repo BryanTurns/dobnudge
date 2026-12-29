@@ -9,6 +9,11 @@ export interface SolveOptions {
   /** Approximate focal length in pixels, good to about 3%. */
   focalPx?: number;
   /**
+   * Digital zoom or cropping: 2 when the image shows half the usual width. Without `focalPx` or
+   * `previous`, only lenses close to a phone's normal main camera times this are tried. Default 1.
+   */
+  zoom?: number;
+  /**
    * An earlier solution from the same camera, zoom and resolution. Only its lens is reused, so it
    * stays valid after the telescope moves. It makes solving faster and lets it work with fewer stars.
    * Best taken from a solve that matched a dozen stars or more.
@@ -38,6 +43,7 @@ export interface SolveReport {
 }
 
 /** Focal length over the long side of the image, from the full sensor width to a heavy video crop. */
+const FOCAL_RATIO = 0.8;
 const FOCAL_RATIO_MIN = 0.68;
 const FOCAL_RATIO_MAX = 1.12;
 const FOCAL_STEP = 0.012;
@@ -81,8 +87,12 @@ export function solveWithReport(
   const none: SolveReport = { solution: null, log10FalseMatches: 0, maxError: Infinity };
   if (image.length / 2 < MIN_MATCHES) return none;
   const long = Math.max(width, height);
-  const wide: CameraPrior = { focal: 0.8 * long, focalSigma: 0.15, k1: 0, k1Sigma: 0.03 };
+  const zoom = options.zoom && options.zoom > 0 ? options.zoom : 1;
+  const wide: CameraPrior = { focal: FOCAL_RATIO * zoom * long, focalSigma: 0.15, k1: 0, k1Sigma: 0.03 };
   const priors = [wide];
+  // Corners are nearer the middle in focal lengths when zoomed in, so the same bend there needs a larger k1.
+  // Sparse images can't pin that down, so the usual limit is the fallback.
+  if (zoom > 1) priors.unshift({ ...wide, k1Sigma: wide.k1Sigma * zoom ** 2 });
   const { previous, focalPx } = options;
   if (focalPx && focalPx > 0) priors.unshift({ ...wide, focal: focalPx, focalSigma: 0.02 });
   if (previous && Math.max(previous.camera.width, previous.camera.height) === long) {
@@ -134,8 +144,8 @@ function search(
   const n = image.length / 2;
   const long = Math.max(width, height);
   const known = prior.focalSigma < 0.1;
-  const focalMin = known ? prior.focal * (1 - 2 * prior.focalSigma) : FOCAL_RATIO_MIN * long;
-  const focalMax = known ? prior.focal * (1 + 2 * prior.focalSigma) : FOCAL_RATIO_MAX * long;
+  const focalMin = known ? prior.focal * (1 - 2 * prior.focalSigma) : (prior.focal * FOCAL_RATIO_MIN) / FOCAL_RATIO;
+  const focalMax = known ? prior.focal * (1 + 2 * prior.focalSigma) : (prior.focal * FOCAL_RATIO_MAX) / FOCAL_RATIO;
   const steps = Math.max(1, Math.ceil(Math.log(focalMax / focalMin) / FOCAL_STEP));
   const focalAt = (step: number) => focalMin * (focalMax / focalMin) ** (step / steps);
 

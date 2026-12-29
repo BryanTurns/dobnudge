@@ -69,6 +69,19 @@
           <p id="result-count" class="count"></p>
           <p id="result-label"></p>
           <div id="verdict"></div>
+          <section id="solved" hidden>
+            <h2 id="solved-title" role="status"></h2>
+            <p id="solved-detail"></p>
+            <div id="finder" hidden>
+              <label for="target">Find an object</label>
+              <input id="target" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="M42, Saturn, Pleiades" />
+              <div id="matches"></div>
+              <p id="target-place" role="status"></p>
+              <button id="push" hidden>Which way to push</button>
+              <p id="push-text" class="push" role="status"></p>
+              <p id="push-hint" class="hint" hidden>This takes the middle of the picture as the telescope's aim. Turn by that much, then do a new run. The object should now be in the middle.</p>
+            </div>
+          </section>
           <p id="result-notice" role="alert" hidden></p>
           <button id="share" class="primary">Share image and data</button>
           <div class="row">

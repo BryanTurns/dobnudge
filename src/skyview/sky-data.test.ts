@@ -6,7 +6,7 @@ import type { Vec3 } from "../types";
 import { constellationFigures } from "./constellations";
 import { angleBetween, apply, DEG } from "./math";
 import { earthAngles, earthVector } from "./projection";
-import { alignmentCandidates, buildBodies, buildDeepSky, buildStars, constellationOf, earthFromSky } from "./sky-data";
+import { alignmentCandidates, buildBodies, buildDeepSky, buildStars, constellationOf, earthFromSky, searchSky } from "./sky-data";
 
 const GREENWICH = { lat: 51.4769 * DEG, lon: 0 };
 const now = new Date("2026-06-01T00:00:00Z");
@@ -117,5 +117,29 @@ describe("constellation figures", () => {
       const inside = lines.flat().filter((v) => constellationOf(v) === name).length;
       expect(inside / lines.flat().length, name).toBeGreaterThan(0.79);
     }
+  });
+});
+
+describe("search", () => {
+  const when = new Date("2027-01-15T22:00:00Z");
+  const bodies = buildBodies(when, { lat: 0.7, lon: 0 });
+  const first = (query: string) => searchSky(query, bodies, when)[0];
+  it("finds planets, constellations, stars and deep-sky objects", () => {
+    expect(first("saturn")).toMatchObject({ id: "Saturn", kind: "planet" });
+    expect(first("Orion")).toMatchObject({ id: "Orion", kind: "constellation" });
+    expect(first("betelg")).toMatchObject({ id: "Betelgeuse", kind: "star" });
+    expect(first("m42")).toMatchObject({ kind: "deep-sky", title: "M42, Great Orion Nebula" });
+    expect(searchSky("orion", bodies, when).map((o) => o.id)).toContain("M42");
+  });
+  it("gives an object that is also drawn the same id and place", () => {
+    const drawn = [...buildStars(when), ...buildDeepSky(), ...bodies];
+    for (const name of ["Vega", "M31", "Jupiter"]) {
+      const object = first(name)!;
+      expect(angleBetween(object.vector, drawn.find((o) => o.id === object.id)!.vector)).toBeLessThan(1e-6);
+    }
+  });
+  it("finds objects too faint to be drawn", () => {
+    expect(buildDeepSky().some((o) => o.id === "NGC 7318")).toBe(false);
+    expect(first("NGC 7317")).toMatchObject({ kind: "deep-sky" });
   });
 });

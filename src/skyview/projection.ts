@@ -63,3 +63,10 @@ export function dragLevel(view: View, { az, alt }: { az: number; alt: number }, 
   };
 }
 
+
+/** The shortest way to turn from the middle of the view to a direction in camera axes. */
+export function guideTo([x, y, z]: Vec3): { angle: number; x: number; y: number } {
+  const across = Math.hypot(x, y);
+  // Exactly behind, every way is as short.
+  return { angle: Math.atan2(across, z), x: across ? x / across : 1, y: across ? y / across : 0 };
+}
