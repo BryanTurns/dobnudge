@@ -63,6 +63,29 @@ A 30 mm eyepiece on a 1200 mm scope shows about 1.3°, so a target is in view if
 the total error is under about 0.6°. At full photo resolution a pixel is about
 1 arcminute. In a 1080p live frame it is about 2.
 
+## Star solver
+
+`solveStars` gets detected stars and finds the camera's rotation, focal length
+and distortion with no idea where it points.
+
+1. Take two bright detections. For each plausible focal length, find every pair
+   of catalog stars the same angle apart. Each fixes a trial pose.
+2. Look up where the other detections land on a map of the sky, and keep the
+   poses where several land near a star.
+3. Fit rotation, focal length and distortion to those, tightening the tolerance.
+4. Accept only if all of these hold:
+   - Fewer than one in a million accidental matches this good are expected per
+     image, counting every pose tried. `significance.ts` explains the calculation.
+   - The expected error at the worst corner is under 0.2° (one sigma).
+   - No single star moves a corner by more than 0.3°.
+
+The last two matter with few stars: the match can be certain while the corners
+are still badly known. Passing the `previous` solution mostly removes that
+problem, because the lens doesn't change between frames.
+
+`node scripts/benchmark-solver.mjs` measures solve rate, accuracy and time on
+synthetic images.
+
 ## Sky view
 
 **Direction.** The gyro and gravity give a smooth direction with an arbitrary
