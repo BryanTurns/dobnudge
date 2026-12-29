@@ -31,6 +31,16 @@ export interface Push {
   nearZenith: boolean;
 }
 
+/** One turn of the Earth against the stars. */
+const SIDEREAL_DAY_MS = 86164090.5;
+
+/** Where a scope that nobody touched points at `to`, if it pointed at `aim` at `from`. */
+export function carryAim(aim: RaDec, from: Date, to: Date): RaDec {
+  // About the J2000 pole instead of today's, which is off by under 0.01° an hour.
+  const ra = (aim.ra + (2 * Math.PI * (to.getTime() - from.getTime())) / SIDEREAL_DAY_MS) % (2 * Math.PI);
+  return { ra: ra < 0 ? ra + 2 * Math.PI : ra, dec: aim.dec };
+}
+
 /** Which way to push the scope from its current aim to reach the target. */
 export function pushDirections(aim: RaDec, target: RaDec, place: Place, when: Date): Push {
   const frame = horizonFrame(place, when);

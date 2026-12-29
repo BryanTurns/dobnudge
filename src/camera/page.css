@@ -32,6 +32,14 @@ details { margin: 16px 0; border-top: 1px solid var(--line); }
 summary { min-height: 56px; padding: 14px 0; font-weight: 600; color: var(--bright); }
 label { display: block; margin: 12px 0; }
 .check { display: flex; gap: 12px; align-items: center; min-height: 48px; }
+input[type="search"] {
+  display: block; width: 100%; min-height: 56px; padding: 12px 16px; border: 2px solid var(--dim); border-radius: 12px;
+  background: #000; color: var(--bright); font: inherit; font-size: 18px; appearance: none;
+}
+input::placeholder { color: var(--dim); opacity: 1; }
+#matches button { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; text-align: left; }
+#matches span { font-weight: 400; color: var(--dim); text-align: right; }
+.push { font-size: 22px; font-weight: 600; color: var(--bright); }
 input[type="checkbox"] { width: 28px; height: 28px; flex: none; accent-color: var(--text); }
 input[type="range"] { width: 100%; height: 48px; margin: 0; accent-color: var(--text); }
 .control { border-top: 1px solid var(--line); padding: 12px 0; }
@@ -50,9 +58,10 @@ progress::-webkit-progress-value { background: var(--text); }
 progress::-moz-progress-bar { background: var(--text); }
 #verdict { border: 2px solid var(--text); border-radius: 12px; padding: 12px 16px; margin: 16px 0; }
 #verdict strong { display: block; font-size: 22px; color: var(--bright); }
-#stacks button { display: grid; grid-template-columns: 5.5em 1fr 3em; gap: 12px; align-items: center; margin: 6px 0; border-color: var(--line); text-align: left; font-weight: 500; }
+#stacks button { display: grid; grid-template-columns: 5.5em 1fr 3em 4.5em; gap: 12px; align-items: center; margin: 6px 0; border-color: var(--line); text-align: left; font-weight: 500; }
 #stacks button[aria-pressed="true"] { border-color: var(--bright); }
 #stacks .bar { height: 14px; background: var(--dim); border-radius: 3px; min-width: 2px; }
+#stacks .solved { font-size: 15px; color: var(--dim); }
 #stacks .n { text-align: right; font-weight: 700; font-size: 20px; }
 #image-box { overflow: auto; max-height: 75vh; margin-top: 12px; text-align: center; background: #000; border: 1px solid var(--line); }
 #image { display: block; max-width: 100%; max-height: 74vh; margin: 0 auto; }
@@ -66,3 +75,5 @@ dd { margin: 2px 0 0; }
   .count { font-size: clamp(80px, 17vw, 170px); }
   #evidence h2:first-child { margin-top: 0; }
 }
+/* Safari draws it in white or blue, which spoils night vision. */
+input::-webkit-search-cancel-button { display: none; }

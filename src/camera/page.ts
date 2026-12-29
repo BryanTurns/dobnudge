@@ -1,8 +1,11 @@
 import "./page.css";
+import type { CatalogEntry, Place } from "../sky";
+import { constellationIn, describePush, findTargets, inPicture, landmarks, targetPosition } from "./aim";
 import { LiveCamera, wait, type Size } from "./camera";
 import { describeCameraError, listControls, withoutIds, type Control } from "./controls";
 import { Recorder, type Recording } from "./recorder";
 import type { ConfirmedStar, StackResult } from "./run";
+import type { SolveJob, StackSolution } from "./solve-worker";
 import { ENOUGH_STARS, FEWEST_STARS, judge, judgeClipping, noiseGain } from "./verdict";
 
 type RunKind = "sky" | "covered";
@@ -10,11 +13,15 @@ type RunKind = "sky" | "covered";
 interface FinishedRun extends Recording {
   kind: RunKind;
   startedAt: Date;
+  /** The first frame, which is what star positions and solutions refer to. */
+  framesFrom: Date;
   cameraLabel: string;
   settings: Record<string, unknown>;
   capabilities: Record<string, unknown> | null;
   orientation: { start: string; end: string };
   extra: { applied: unknown; rateSamples: unknown };
+  /** One for each stack, as the solver gets to it. */
+  solutions: StackSolution[];
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -229,11 +236,14 @@ async function startRun(kind: RunKind): Promise<void> {
         $("run-label").textContent = `${thing(result.stars.length).replace(/^\d+ /, "")} in ${stackName(result)}`;
       },
     });
+    const framesFrom = new Date();
     const recording = await recorder.run();
     const run: FinishedRun = {
       ...recording,
       kind,
       startedAt,
+      framesFrom,
+      solutions: [],
       cameraLabel: camera.track?.label ?? "",
       settings: withoutIds(camera.settings) ?? {},
       capabilities: withoutIds(camera.capabilities),
@@ -318,14 +328,134 @@ async function renderResult(run: FinishedRun): Promise<void> {
       const n = document.createElement("span");
       n.className = "n";
       n.textContent = String(result.stars.length);
-      button.append(label, bar, n);
+      const solved = document.createElement("span");
+      solved.className = "solved";
+      button.append(label, bar, n, solved);
       button.onclick = () => showImage(run, index);
       return button;
     }),
   );
   renderTrust(run, final);
   if (results.length) showImage(run, results.length - 1);
-  await prepareFiles(run);
+  $("solved").hidden = true;
+  if (run.kind === "sky" && results.length) await solve(run);
+  if (shown?.run === run) await prepareFiles(run);
+}
+
+// Solving
+
+let solver: Worker | null = null;
+let place: Place | null = null;
+let target: CatalogEntry | null = null;
+
+const bestSolution = (run: FinishedRun) =>
+  run.solutions.filter((s) => s.solution).sort((a, b) => b.solution!.matchedStars - a.solution!.matchedStars)[0]?.solution ?? null;
+
+/** Settles once every stack has been tried, or the solver has given up. */
+function solve(run: FinishedRun): Promise<void> {
+  const { width, height, results } = run.analysis;
+  const zoom = Number(run.settings["zoom"]) || 1;
+  const job: SolveJob = { width, height, zoom, stacks: results.map((r) => r.stars.map(({ x, y, flux }) => ({ x, y, flux }))) };
+  $("solved").hidden = false;
+  $("finder").hidden = true;
+  $("solved-title").textContent = "Working out where the camera points…";
+  $("solved-detail").textContent = "";
+  $("push-text").textContent = "";
+  $("push-hint").hidden = true;
+  solver?.terminate();
+  const worker = (solver = new Worker(new URL("./solve-worker.ts", import.meta.url), { type: "module" }));
+  return new Promise((resolve) => {
+    const finish = (failure?: string) => {
+      worker.terminate();
+      if (shown?.run === run) renderSolution(run, failure);
+      resolve();
+    };
+    worker.onerror = () => finish("The star solver stopped working. The star count above is not affected.");
+    worker.onmessage = ({ data }: MessageEvent<StackSolution>) => {
+      run.solutions.push(data);
+      if (shown?.run !== run) return finish();
+      const mark = $("stacks").children[data.index]?.querySelector(".solved");
+      if (mark) mark.textContent = data.solution ? "solved" : "not solved";
+      if (run.solutions.length === results.length) finish();
+    };
+    worker.postMessage(job);
+  });
+}
+
+function renderSolution(run: FinishedRun, failure?: string): void {
+  const solution = bestSolution(run);
+  const { results } = run.analysis;
+  $("finder").hidden = !solution;
+  if (!solution) {
+    const most = Math.max(0, ...results.map((r) => r.stars.length));
+    $("solved-title").textContent = "Not solved";
+    $("solved-detail").textContent = failure ??
+      (most < 5
+        ? `The solver needs at least 5 stars and works best with ${ENOUGH_STARS}.`
+        : "The stars found don't match any part of the sky for certain. Trees, lights, cloud or a lens other than the 1x camera can cause this.");
+    return;
+  }
+  const shortest = Math.min(...run.solutions.filter((s) => s.solution).map((s) => s.index));
+  $("solved-title").textContent = `Solved: pointing at ${constellationIn(solution)}`;
+  $("solved-detail").textContent =
+    `${plural(solution.matchedStars, "star")} matched the catalog. The shortest stack that worked was ${stackName(results[shortest]!)}. This is stronger proof than the star count. The picture below names what it should show, so you can check it.`;
+  showImage(run, shown!.index);
+  if (target) pickTarget(target);
+}
+
+function renderMatches(): void {
+  const found = findTargets($<HTMLInputElement>("target").value);
+  $("matches").replaceChildren(
+    ...found.map((entry) => {
+      const button = document.createElement("button");
+      const type = document.createElement("span");
+      type.textContent = entry.type;
+      button.append(entry.title, type);
+      button.onclick = () => pickTarget(entry);
+      return button;
+    }),
+  );
+  if (!found.length && $<HTMLInputElement>("target").value.trim()) $("matches").textContent = "Nothing found.";
+}
+
+function pickTarget(entry: CatalogEntry): void {
+  const solution = shown && bestSolution(shown.run);
+  if (!shown || !solution) return;
+  target = entry;
+  $<HTMLInputElement>("target").value = entry.title;
+  $<HTMLInputElement>("target").blur();
+  $("matches").replaceChildren();
+  $("push-text").textContent = "";
+  $("push-hint").hidden = true;
+  $("push").hidden = false;
+  const inside = inPicture(solution, targetPosition(entry, shown.run.framesFrom));
+  $("target-place").textContent = inside ? `${entry.title} is in the picture, marked with a cross.` : `${entry.title} is outside the picture.`;
+  showImage(shown.run, shown.index);
+  if (place) showPush();
+}
+
+function showPush(): void {
+  const solution = shown && bestSolution(shown.run);
+  if (!shown || !solution || !target || !place) return;
+  $("push-text").textContent = describePush(solution, shown.run.framesFrom, target, place, new Date());
+  $("push-hint").hidden = false;
+}
+// The sky keeps moving.
+setInterval(() => !$("push-hint").hidden && showPush(), 5000);
+
+function askForPlace(): void {
+  if (place) return showPush();
+  $("push-text").textContent = "Finding your location…";
+  const failed = () => ($("push-text").textContent = "Directions need your location, which stays on the phone. Allow it for this site and try again.");
+  if (!navigator.geolocation) return void failed();
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      place = { lat: (coords.latitude * Math.PI) / 180, lon: (coords.longitude * Math.PI) / 180 };
+      showPush();
+    },
+    failed,
+    { timeout: 20000, maximumAge: 3600000 },
+  );
 }
 
 function renderTrust(run: FinishedRun, final: StackResult | undefined): void {
@@ -424,8 +554,53 @@ function showImage(run: FinishedRun, index: number): void {
   }
   context.setLineDash([]);
   for (const spot of fixed) context.strokeRect(spot.x - r, spot.y - r, 2 * r, 2 * r);
+  const solution = bestSolution(run);
+  if (solution) drawSky(context, run, solution, unit);
   canvas.style.width = full ? `${displayed}px` : "";
   $("legend").textContent = "Circles are counted stars. Dashed circles couldn't be shown to drift with the sky. Squares stayed put and aren't counted. The image is brightened.";
+}
+
+/** Names what the solution says is in the picture, so it can be checked by eye. */
+function drawSky(context: CanvasRenderingContext2D, run: FinishedRun, solution: NonNullable<ReturnType<typeof bestSolution>>, unit: number): void {
+  const { width } = context.canvas;
+  context.font = `600 ${13 * unit}px system-ui, sans-serif`;
+  context.textBaseline = "middle";
+  const placed: { from: number; to: number; y: number }[] = [];
+  const name = (text: string, x: number, y: number) => {
+    const length = context.measureText(text).width;
+    const left = x + 12 * unit + length > width;
+    const from = left ? x - 12 * unit - length : x + 12 * unit;
+    if (placed.some((p) => Math.abs(p.y - y) < 15 * unit && from < p.to && from + length > p.from)) return;
+    placed.push({ from, to: from + length, y });
+    context.textAlign = left ? "right" : "left";
+    context.strokeStyle = "#000";
+    context.lineWidth = 3 * unit;
+    context.strokeText(text, x + (left ? -12 : 12) * unit, y);
+    context.fillStyle = "#ffc2b8";
+    context.fillText(text, x + (left ? -12 : 12) * unit, y);
+  };
+  // The target first, so its label always fits.
+  const at = target && inPicture(solution, targetPosition(target, run.framesFrom));
+  if (at) {
+    context.strokeStyle = "#fff";
+    context.lineWidth = 2 * unit;
+    context.beginPath();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      context.moveTo(at.x + 5 * dx * unit, at.y + 5 * dy * unit);
+      context.lineTo(at.x + 18 * dx * unit, at.y + 18 * dy * unit);
+    }
+    context.stroke();
+    name(target!.id, at.x + 8 * unit, at.y);
+  }
+  for (const { x, y, label, kind } of landmarks(solution)) {
+    if (label === target?.id) continue;
+    if (kind === "deep-sky") {
+      context.strokeStyle = "#ffc2b8";
+      context.lineWidth = 1.5 * unit;
+      context.strokeRect(x - 7 * unit, y - 7 * unit, 14 * unit, 14 * unit);
+    }
+    name(label, x, y);
+  }
 }
 
 const round = (value: number, digits = 3) => Number(value.toFixed(digits));
@@ -437,6 +612,7 @@ function report(run: FinishedRun): unknown {
   const describe = (r: FinishedRun) => ({
     kind: r.kind,
     startedAt: r.startedAt.toISOString(),
+    framesFrom: r.framesFrom.toISOString(),
     camera: r.cameraLabel,
     settings: r.settings,
     capabilities: r.capabilities,
@@ -453,6 +629,7 @@ function report(run: FinishedRun): unknown {
     verdict: r.kind === "sky" ? judge(r.analysis.results.at(-1)).kind : null,
     blocks: r.analysis.blocks,
     stacks: r.analysis.results.map((s) => ({ ...s, stars: s.stars.map(star), fixed: s.fixed.map(star) })),
+    solutions: r.solutions,
   });
   return {
     format: "dobnudge-camera-test-1",
@@ -499,6 +676,12 @@ size.onchange = () => void openCamera(lens.value || undefined);
 lens.onchange = () => void openCamera(lens.value);
 $("run-sky").onclick = () => (notify("setup-notice", null), void startRun("sky"));
 $("run-covered").onclick = () => (notify("setup-notice", null), void startRun("covered"));
+$("target").oninput = renderMatches;
+$("target").onkeydown = (event) => {
+  const [first] = findTargets($<HTMLInputElement>("target").value, 1);
+  if (event.key === "Enter" && first) pickTarget(first);
+};
+$("push").onclick = askForPlace;
 $("stop").onclick = () => {
   cancelled = true;
   recorder?.stop("Stopped by hand.");

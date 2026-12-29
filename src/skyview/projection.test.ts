@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { apply, DEG } from "./math";
-import { dragLevel, earthAngles, earthVector, levelCamera, projectView, unprojectView, viewScale, type View } from "./projection";
+import { dragLevel, earthAngles, earthVector, guideTo, levelCamera, projectView, unprojectView, viewScale, type View } from "./projection";
 
 const view: View = { width: 400, height: 800, fov: 60 * DEG };
 
@@ -41,4 +41,16 @@ it("converts angles both ways", () => {
   const { az, alt } = earthAngles(earthVector(300 * DEG, -20 * DEG));
   expect(az / DEG).toBeCloseTo(300, 9);
   expect(alt / DEG).toBeCloseTo(-20, 9);
+});
+
+describe("the arrow toward an object", () => {
+  it("takes the short way, even to something behind", () => {
+    const right = guideTo([1, 0, 0]);
+    expect([right.x, right.y, right.angle]).toEqual([1, 0, Math.PI / 2]);
+    const behindAndUp = guideTo([0, -0.1, -1]);
+    expect(behindAndUp.y).toBe(-1);
+    expect(behindAndUp.angle).toBeGreaterThan(3);
+    expect(guideTo([0, 0, 1]).angle).toBe(0);
+    expect(guideTo([0, 0, -1]).angle).toBe(Math.PI);
+  });
 });

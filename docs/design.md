@@ -86,7 +86,31 @@ problem, because the lens doesn't change between frames.
 `node scripts/benchmark-solver.mjs` measures solve rate, accuracy and time on
 synthetic images.
 
+`src/push-to.test.ts` runs the whole of push-to on a simulated Dobsonian:
+calibrate on a star, solve, push as told but not exactly, solve again.
+
+### Real photos
+
+Ten openly licensed photos with exposures of 0.17 to 3 s all solve, shrunk to
+1920 pixels to match live video. They include an iPhone 16 Pro and 17 Pro Max.
+In nine, the center is within 5 arcminutes of Astrometry.net's solver, which found
+no reliable answer for the tenth. Eight are regression tests in
+`src/solver/fixtures/photos.json`.
+
+- Cropped and zoomed photos need the `zoom` option. Ultra-wide (0.5x) lenses
+  aren't supported.
+- Darkened to imitate a live video frame, with noise of 2 brightness steps, four
+  photos still solved with 15 to 60 times less light. Past that the solver gave no
+  answer rather than a wrong one.
+- Phone photos are cleaned up by the camera app, and Safari's video may not be.
+  Only the camera test on a phone can settle that.
+
+`node scripts/solve-photos.mjs photo.jpg` tries any photo.
+
 ## Sky view
+
+**Search.** Following the phone, an arrow around the ring points to the object
+until it is in the middle. Moved by hand, the view goes straight there.
 
 **Direction.** The gyro and gravity give a smooth direction with an arbitrary
 north. The compass finds the real north, and the user can correct it.

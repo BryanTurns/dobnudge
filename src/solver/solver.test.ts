@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
-import { skyToPixel, separation } from "../geometry";
+import { pixelToSky, separation, skyToPixel } from "../geometry";
 import type { Solution } from "../types";
 import { catalogStars, prepareSolver, solveStars, solveWithReport } from "./index";
 import rows from "./data/stars.json";
+import photos from "./fixtures/photos.json";
 import { log10AtLeast, log10FalseMatches } from "./significance";
 import { fakeField, randomCamera, seededRandom, syntheticField, truePixel, TYPICAL_FIELD, type FieldOptions, type TrueCamera } from "./synthetic";
 import { disturb, pointingError, trueRotation, WRONG_DEGREES } from "./trial";
@@ -70,6 +71,41 @@ test("returns null for patterns that are not the sky", () => {
       expect(solveStars(fakeField(random, kind, camera, rows, count), camera.width, camera.height)).toBeNull();
     }
   }
+});
+
+test("solves zoomed images when told the zoom, and still never a false one", () => {
+  let solved = 0;
+  for (let seed = 600; seed < 606; seed++) {
+    const random = seededRandom(seed);
+    const plain = randomCamera(random);
+    const camera = { ...plain, focalPx: 2 * plain.focalPx, k1: 4 * plain.k1 };
+    const { stars } = syntheticField(random, camera, rows, { ...TYPICAL_FIELD, real: 20 });
+    const solution = solveStars(stars, camera.width, camera.height, { zoom: 2 });
+    if (solution) {
+      solved++;
+      expect(pointingError(solution, camera).corner).toBeLessThan(WRONG_DEGREES);
+    }
+    for (const kind of ["uniform", "clumped", "mirrored"] as const) {
+      expect(solveStars(fakeField(random, kind, camera, rows, 14), camera.width, camera.height, { zoom: 2 })).toBeNull();
+    }
+  }
+  expect(solved).toBeGreaterThan(4);
+});
+
+interface Photo {
+  name: string;
+  width: number;
+  height: number;
+  zoom: number;
+  center: [ra: number, dec: number];
+  stars: [x: number, y: number, flux: number][];
+}
+
+// Star positions measured in openly licensed photos. The centers come from Astrometry.net's solver.
+test.each(photos as unknown as Photo[])("solves a real photo: $name", ({ width, height, zoom, center, stars }) => {
+  const solution = solveStars(stars.map(([x, y, flux]) => ({ x, y, flux })), width, height, { zoom });
+  const aim = pixelToSky(solution!, { x: (width - 1) / 2, y: (height - 1) / 2 });
+  expect(separation(aim, { ra: center[0] * degrees, dec: center[1] * degrees }) / degrees).toBeLessThan(0.1);
 });
 
 test("returns null for unusable input", () => {

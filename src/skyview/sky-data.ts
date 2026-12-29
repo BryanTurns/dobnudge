@@ -1,8 +1,8 @@
 /** What there is to draw, built from the sky module. The only file here that depends on it. */
 import { toRaDec, toVector } from "../geometry";
 import {
-  bodyPosition, constellationAt, deepSkyObjects, horizonFrame, namedStars, SOLAR_SYSTEM, starPosition,
-  type DeepSkyObject, type Place,
+  bodyPosition, catalog, commonName, constellationAt, deepSkyObjects, horizonFrame, namedStars, search, SOLAR_SYSTEM,
+  starPosition, type CatalogEntry, type DeepSkyObject, type Place, type Searchable,
 } from "../sky";
 import type { Mat3, RaDec, Vec3 } from "../types";
 import { constellationFigures } from "./constellations";
@@ -13,7 +13,7 @@ export interface SkyObject {
   /** Written next to it on the map. Empty for stars without a name. */
   label: string;
   title: string;
-  kind: "star" | "sun" | "moon" | "planet" | "deep-sky";
+  kind: "star" | "sun" | "moon" | "planet" | "deep-sky" | "constellation";
   /** Such as "globular cluster". */
   type: string;
   magnitude: number | null;
@@ -59,14 +59,13 @@ export function buildStars(when: Date, others: readonly PlainStar[] = []): SkyOb
 }
 
 const SKIPPED = new Set<DeepSkyObject["type"]>(["star", "double star", "unknown", "dark nebula"]);
-const isDesignation = (name: string) => /^\p{L}+ ?\d/u.test(name);
 
 /** Messier objects and others with a common name, brightest first. */
 export function buildDeepSky(): SkyObject[] {
   return deepSkyObjects()
     .filter((o) => !SKIPPED.has(o.type) && o.magnitude !== null && o.magnitude <= FAINTEST_DEEP_SKY)
     .flatMap((o): SkyObject[] => {
-      const common = o.names.find((name) => !isDesignation(name));
+      const common = commonName(o);
       if (!/^M ?\d/.test(o.id) && !common) return [];
       return [{
         id: o.id,
@@ -134,4 +133,26 @@ export function alignmentCandidates(
       return alt > 0 && Math.abs(alt - altitude) <= maxDifference;
     })
     .sort((a, b) => score(a) - score(b));
+}
+
+interface Constellation extends Searchable {
+  vector: Vec3;
+}
+
+let searchable: readonly (CatalogEntry | Constellation)[] | undefined;
+
+/** Finds anything with a name: solar system bodies, constellations, stars and all deep-sky objects, drawn or not. */
+export function searchSky(query: string, bodies: readonly SkyObject[], when: Date, limit = 12): SkyObject[] {
+  searchable ??= [
+    ...constellationFigures().map(({ id, name, anchors }): Constellation => ({ id: name, names: [id], vector: anchors[0]! })),
+    ...catalog(),
+  ];
+  return search(searchable, query, limit).flatMap((found): SkyObject[] => {
+    const { id } = found;
+    if ("vector" in found) return [{ id, label: id, title: id, kind: "constellation", type: "constellation", magnitude: null, vector: found.vector }];
+    if (found.body) return bodies.filter((b) => b.id === id);
+    const { title, type, magnitude, star, position } = found;
+    const vector = toVector(star ? starPosition(star, when) : position!);
+    return [{ id, label: id, title, kind: star ? "star" : "deep-sky", type, magnitude, vector }];
+  });
 }
