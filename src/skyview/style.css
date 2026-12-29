@@ -26,33 +26,56 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
   max-width: min(420px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
   min-height: 44px; font-weight: 400; font-size: 15px; text-align: left; background: var(--panel);
 }
-#card, #align-panel {
+#bottom, #align-panel {
   left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right));
-  bottom: calc(8px + env(safe-area-inset-bottom)); padding: 12px 14px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+}
+#hud > #bottom { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#bottom > * { pointer-events: auto; }
+#card, #align-panel {
+  position: relative; padding: 12px 14px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--panel);
 }
+#hud > #align-panel { position: absolute; }
 #card p { margin: 0; color: var(--dim); }
+/* Room for two lines, so the close button stays put as the text changes. */
+#card #facts { min-height: 2.8em; }
 #card h1 { margin-right: 48px; }
 #close-card { position: absolute; top: 4px; right: 4px; width: 52px; padding: 0; border: 0; background: none; font-size: 28px; }
+#show-card { align-self: flex-start; min-height: 44px; background: var(--panel); font-size: 15px; }
+#controls { display: flex; flex-wrap: wrap; gap: 8px; }
+#controls button { flex: 1 0 auto; padding: 8px; font-size: 15px; background: var(--panel); }
+#controls button:active { background: #400a0a; }
+#controls button:disabled { color: #8a2020; }
+#follow { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#follow::before {
+  content: ""; width: 40px; height: 24px; flex: none; border: 1px solid var(--dim); border-radius: 12px;
+  background: radial-gradient(circle at 11px 50%, var(--dim) 7px, transparent 8px);
+}
+#follow[aria-checked="true"]::before { background: radial-gradient(circle at 27px 50%, #000 7px, var(--red) 8px); }
 #candidates { display: grid; gap: 8px; max-height: 38vh; overflow-y: auto; }
 #candidates button { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
 #candidates span { font-weight: 400; color: var(--dim); }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  #card, #align-panel { right: auto; width: 290px; }
+  #hud > #bottom { flex-direction: row; align-items: flex-end; }
+  #card { width: 290px; }
+  #show-card { align-self: flex-end; min-height: 52px; }
+  #controls { margin-left: auto; justify-content: flex-end; }
+  #controls button { flex-grow: 0; padding: 8px 12px; }
   #status { max-width: 290px; }
-  #align-panel { width: 330px; font-size: 16px; }
+  #align-panel { right: auto; width: 330px; font-size: 16px; }
   #align-panel h2, .aligning #status { display: none; }
   #candidates { max-height: 50vh; }
 }
 
-#start, #details {
+#start, #place-panel, #details {
   position: fixed; inset: 0; overflow-y: auto; background: #000;
   padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 }
-#start > *, #details > * { max-width: 520px; margin-left: auto; margin-right: auto; }
-#start p, #details p { margin-bottom: 14px; }
-#start-button, form button { display: block; width: 100%; margin-bottom: 20px; min-height: 60px; }
+#start > *, #place-panel > *, #details > * { max-width: 520px; margin-left: auto; margin-right: auto; }
+#start p, #place-panel p, #details p { margin-bottom: 14px; }
+#start-button, #place-panel button { display: block; width: 100%; margin-bottom: 20px; min-height: 60px; }
 label { display: block; margin-bottom: 14px; }
 input { display: block; width: 100%; min-height: 52px; margin-top: 4px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: #1a0303; color: var(--red); font: 18px system-ui, sans-serif; }
 input::placeholder { color: #8a2020; }

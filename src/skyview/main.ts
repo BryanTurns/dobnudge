@@ -4,7 +4,7 @@ import { MAX_ALIGN_ALTITUDE, MAX_TILT } from "./alignment";
 import { constellationFigures } from "./constellations";
 import { pick, SkyRenderer, TOUCH_RADIUS, type DrawnObject } from "./draw";
 import { magneticDeclination } from "./magnetic";
-import { apply, DEG, transpose } from "./math";
+import { apply, DEG, transpose, wrap } from "./math";
 import { Pointing, type Mark, type OrientationReading } from "./pointing";
 import { clampFov, dragLevel, earthAngles, levelCamera, unprojectView, type View } from "./projection";
 import type { SkyObject } from "./sky-data";
@@ -109,6 +109,8 @@ function askForPlace(): Promise<Place | null> {
 // --- Start ---
 
 const NO_MOTION = "No motion sensors, so drag to look around.";
+const MOTION_OFF =
+  "Motion access is off, so drag to look around. If Safari does not ask again, close this tab, quit Safari and reopen the page.";
 let motionProblem = "";
 
 $("start-button").addEventListener("click", async () => {
@@ -116,15 +118,44 @@ $("start-button").addEventListener("click", async () => {
   const motion = askForMotion();
   button.disabled = true;
   $("start-message").textContent = "Waiting for permission and location…";
-  motionProblem = (await motion)
-    ? ""
-    : "Motion access is off, so drag to look around. If Safari does not ask again, close this tab, quit Safari and reopen the page.";
+  motionProblem = (await motion) ? "" : MOTION_OFF;
   const found = place ?? (await askForPlace());
   button.disabled = false;
   if (found) return start(found);
-  $("start-message").textContent = "No location available.";
-  button.hidden = true;
-  $("place-form").hidden = false;
+  $("start-message").textContent = "";
+  openPlace("Your location is not available. Enter it below.");
+});
+
+// --- Location ---
+
+function openPlace(message = ""): void {
+  setText("place-message", message);
+  const shown = (radians: number) => String(Number((radians / DEG).toFixed(4)));
+  $<HTMLInputElement>("lat").value = place ? shown(place.lat) : "";
+  $<HTMLInputElement>("lon").value = place ? shown(place.lon) : "";
+  $("place-panel").hidden = false;
+}
+
+/** Goes up when the panel closes, so a location that arrives late is ignored. */
+let placeRequest = 0;
+function closePlace(): void {
+  placeRequest++;
+  $<HTMLButtonElement>("locate").disabled = false;
+  $("place-panel").hidden = true;
+}
+
+$("change-place").addEventListener("click", () => openPlace());
+$("place-cancel").addEventListener("click", closePlace);
+
+$("locate").addEventListener("click", async () => {
+  const request = ++placeRequest;
+  $<HTMLButtonElement>("locate").disabled = true;
+  setText("place-message", "Finding your location…");
+  const found = await askForPlace();
+  if (request !== placeRequest) return;
+  $<HTMLButtonElement>("locate").disabled = false;
+  if (found) return start(found);
+  setText("place-message", "Your location is not available. Check that Safari may use it, or enter it below.");
 });
 
 $("place-form").addEventListener("submit", (event) => {
@@ -136,34 +167,43 @@ $("place-form").addEventListener("submit", (event) => {
   const lat = read("lat");
   const lon = read("lon");
   if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) {
-    $("start-message").textContent = "Latitude goes from -90 to 90 and longitude from -180 to 180.";
+    setText("place-message", "Latitude goes from -90 to 90 and longitude from -180 to 180.");
     return;
   }
   void start({ lat: lat * DEG, lon: lon * DEG });
 });
 
+/** Also called with a new location later on. */
 async function start(at: Place): Promise<void> {
-  $("start-message").textContent = "Loading the sky…";
+  const say = (text: string) => ["start-message", "place-message"].forEach((id) => setText(id, text));
+  say("Loading the sky…");
   try {
     const [data, { DATA_CREDITS }] = await loading;
     sky ??= { data, stars: data.buildStars(new Date()), deepSky: data.buildDeepSky() };
     showCredits(DATA_CREDITS);
   } catch {
-    $("start-message").textContent = "The star catalog did not load. Reload the page while online.";
+    say("The star catalog did not load. Reload the page while online.");
     return;
   }
-  place = at;
+  const before = declination;
   declination = magneticDeclination(at, new Date());
+  if (place) {
+    // North was found with the old declination.
+    pointing.north.yaw = wrap(pointing.north.yaw - (declination - before));
+    // The alignment put a star where it stood at the old location.
+    if (Math.hypot(at.lat - place.lat, wrap(at.lon - place.lon) * Math.cos(at.lat)) > 0.5 * DEG) pointing.resetAlignment();
+  }
+  place = at;
   bodiesAt = frameAt = -Infinity;
+  say("");
+  closePlace();
+  if (running) return;
   following = !motionProblem;
-  $("start-message").textContent = "";
   $("start").hidden = true;
   $("hud").hidden = false;
   keepAwake();
-  if (!running) {
-    running = true;
-    requestAnimationFrame(frame);
-  }
+  running = true;
+  requestAnimationFrame(frame);
   setTimeout(() => {
     if (following && log.readings === 0) {
       motionProblem = NO_MOTION;
@@ -264,7 +304,6 @@ function facts(object: SkyObject): string {
 
 function describe(center: SkyObject | null): void {
   const object = selected ?? center;
-  $("close-card").hidden = !selected;
   const middle = apply(transpose(camera), [0, 0, 1]);
   const inSky = apply(transpose(earthFromSky!), middle);
   if (object) {
@@ -280,8 +319,8 @@ function describe(center: SkyObject | null): void {
     setText("facts", "Constellation. Nothing bright in the ring.");
     setText("where", `Looking ${whereIs(middle)}`);
   }
-  setText("follow", following ? "Look around" : "Follow phone");
-  $("align").hidden = !following;
+  $("follow").setAttribute("aria-checked", String(following));
+  $<HTMLButtonElement>("align").disabled = !following;
   setText("status", statusText());
   if (!$("details").hidden) setText("report", report());
 }
@@ -395,6 +434,7 @@ const lift = (event: PointerEvent) => {
   fingers.delete(event.pointerId);
   if (event.type === "pointerup" && press && !press.moved && !lost()) {
     selected = pick(drawn, press.x, press.y, TOUCH_RADIUS)?.object ?? null;
+    if (selected && !aligning) showCard(true);
   }
   press = null;
 };
@@ -407,7 +447,17 @@ canvas.addEventListener("wheel", (event) => {
 // Safari zooms the page on a pinch despite the viewport settings.
 document.addEventListener("gesturestart", (event) => event.preventDefault());
 
-$("close-card").addEventListener("click", () => (selected = null));
+/** Closed, the card stays closed until an object is tapped or the button brings it back. */
+function showCard(open: boolean): void {
+  $("card").hidden = !open;
+  $("show-card").hidden = open;
+}
+
+$("close-card").addEventListener("click", () => {
+  selected = null;
+  showCard(false);
+});
+$("show-card").addEventListener("click", () => showCard(true));
 
 $("follow").addEventListener("click", async () => {
   if (following) {
@@ -416,7 +466,7 @@ $("follow").addEventListener("click", async () => {
     following = false;
     return;
   }
-  if (!(await askForMotion())) return;
+  if (!(await askForMotion())) return void (motionProblem = MOTION_OFF);
   if (log.readings === 0) await new Promise((resolve) => setTimeout(resolve, 1000));
   if (log.readings === 0) return void (motionProblem = NO_MOTION);
   motionProblem = "";
@@ -433,7 +483,7 @@ function showAlign(open: boolean): void {
   mark = null;
   selected = null;
   $("align-panel").hidden = !open;
-  $("card").hidden = open;
+  $("bottom").hidden = open;
   $("hud").classList.toggle("aligning", open);
   $("candidates").replaceChildren();
   $("mark").hidden = false;
@@ -502,10 +552,4 @@ $("copy").addEventListener("click", async () => {
     setText("copy", "Copy failed");
   }
   setTimeout(() => setText("copy", "Copy"), 2000);
-});
-$("change-place").addEventListener("click", () => {
-  $("details").hidden = true;
-  $("start").hidden = false;
-  $("start-button").hidden = true;
-  $("place-form").hidden = false;
 });
