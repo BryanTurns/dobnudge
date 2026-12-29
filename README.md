@@ -7,6 +7,10 @@ to push it to reach a deep-sky object or comet.
 **Status: early. There is nothing to use at the telescope yet.** Whether a phone
 browser can see enough stars is still being tested.
 
+**Sky view** is a second mode that needs no telescope: hold up the phone and it
+names the stars, planets and constellations in that direction. It hasn't been
+tried on a real phone yet.
+
 See [docs/design.md](docs/design.md) for how it works and why.
 
 ## Develop
@@ -20,7 +24,7 @@ npm test
 npm run build
 ```
 
-Phone cameras only work on pages served over HTTPS.
+Phone cameras and motion sensors only work on pages served over HTTPS.
 
 Photos in `photos/` are ignored by Git, because phone originals can contain your
 location.
@@ -35,7 +39,7 @@ cd dobnudge
 docker compose up -d --build
 ```
 
-This serves the app over plain HTTP on port 8080. To use the camera, put it
+This serves the app over plain HTTP on port 8080. To use the camera or Sky view, put it
 behind a reverse proxy with an HTTPS certificate your phone trusts. To update,
 run `git pull` and then the last command again.
 

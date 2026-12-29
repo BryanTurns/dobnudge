@@ -21,7 +21,8 @@ it("undoes itself", () => {
 it("shows higher things higher and eastern things to the right when facing north", () => {
   const camera = levelCamera(0, 20 * DEG);
   const at = (az: number, alt: number) => projectView(view, apply(camera, earthVector(az * DEG, alt * DEG)))!;
-  expect(at(0, 20)).toEqual({ x: 200, y: 400 });
+  expect(at(0, 20).x).toBeCloseTo(200, 9);
+  expect(at(0, 20).y).toBeCloseTo(400, 9);
   expect(at(0, 30).y).toBeLessThan(400);
   expect(at(10, 20).x).toBeGreaterThan(200);
   expect(at(0, 21).y).toBeCloseTo(400 - viewScale(view) * DEG, 1);

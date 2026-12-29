@@ -1,6 +1,16 @@
 # Design
 
-## What it does
+## Two modes
+
+- **Push-to** guides a telescope. The phone is clamped to the tube and finds its
+  direction from photos of the stars.
+- **Sky view** needs no telescope. The phone is held up by hand, finds its
+  direction from its motion sensors, and names what is there.
+
+They share the catalogs and coordinates. Sky view doesn't use the camera, so it
+works whatever the camera test below shows.
+
+## What push-to does
 
 A phone is clamped to a Dobsonian's tube with its rear camera facing the sky.
 Dobnudge photographs the stars, works out where the camera points (plate
@@ -53,6 +63,42 @@ A 30 mm eyepiece on a 1200 mm scope shows about 1.3°, so a target is in view if
 the total error is under about 0.6°. At full photo resolution a pixel is about
 1 arcminute. In a 1080p live frame it is about 2.
 
+## Sky view
+
+**Direction.** The gyro and gravity give a smooth direction with an arbitrary
+north. The compass finds the real north, and the user can correct it.
+
+- Safari's `webkitCompassHeading` is relative to magnetic north
+  ([WebKit source](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/ios/WebCoreMotionManager.mm)),
+  so the World Magnetic Model turns it into true north.
+- `alpha` starts at an arbitrary angle, and may start at another one after the
+  page was hidden. Everything learned from it is dropped then.
+- The heading is reported to turn around by 180° when the camera points more than
+  about 45° up ([measurements](https://github.com/AR-js-org/locar.js/pull/39)).
+  Apple doesn't document this. So the compass only counts while the screen faces
+  up, and the gyro carries the direction when the phone is raised.
+- Rotations are matrices and quaternions throughout, so nothing special happens
+  at the zenith.
+
+**Alignment.** The user covers a known star with the phone, taps Mark and picks
+its name, or drags the drawn sky. Only stars near the altitude the phone reports
+are offered, because gravity is trustworthy when the compass isn't. The
+correction is a turn about the vertical plus at most 12° of tilt.
+`Pointing.alignSolution` takes a plate solve the same way, which is how the star
+solver could correct the compass later.
+
+**Accuracy.** These are estimates until it is tried on a phone.
+
+| | Typical error |
+|---|---|
+| Compass, before aligning | 5 to 20°, more near steel, cars or magnets |
+| Altitude, from gravity | about 1° |
+| After aligning by hand | 2 to 3°, limited by sighting along the phone |
+| Gyro drift after aligning | unknown |
+
+This is good enough to name bright stars and constellations, not to aim a
+telescope. The page says "approximate" until it is aligned.
+
 ## Modules
 
 | Folder | Job |
@@ -61,7 +107,9 @@ the total error is under about 0.6°. At full photo resolution a pixel is about
 | `src/camera/` | Live camera, frame stacking, star detection, test page |
 | `src/solver/` | Star catalog, pattern matching, pose fit |
 | `src/sky/` | Targets, comets, time and alt/az, push directions |
+| `src/skyview/` | Sky view: motion sensors, alignment, the drawn sky, `sky.html` |
 | `src/app/` | The interface that joins them |
 
 `src/solver/` and `src/sky/` must not touch the DOM, so they can run in a worker,
-in tests, and possibly in a native app.
+in tests, and possibly in a native app. In `src/skyview/`, only `main.ts` and
+`draw.ts` do.
