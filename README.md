@@ -22,6 +22,9 @@ npm run build
 
 Phone cameras only work on pages served over HTTPS.
 
+`camera.html` is a test page that counts the stars a phone's live camera can see.
+Nothing it records leaves the phone unless you save or share it.
+
 Photos in `photos/` are ignored by Git, because phone originals can contain your
 location.
 
