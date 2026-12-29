@@ -26,7 +26,7 @@ Changes:
 Close pairs are listed separately here. The solver merges them when it loads.
 
 Compared with the Yale Bright Star Catalogue, positions agree to 0.01′ (median)
-and about 8 of its 2068 stars brighter than magnitude 5.2 are missing, the
-brightest of them variables near 4.6. That catalog is not bundled, because
+and 6 of its 2068 entries down to magnitude 5.2 are missing. The brightest is
+Mira, a variable that is usually too faint to matter. That catalog is not bundled, because
 HEASARC says it may still be under copyright. Hipparcos and Gaia were not used
 either: ESA licenses them for non-commercial use only.

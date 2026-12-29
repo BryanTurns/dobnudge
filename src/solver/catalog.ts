@@ -7,7 +7,7 @@ const FAINTEST = 6;
 /** A 30° circle covers about as much sky as one phone image. */
 const RANK_RADIUS = Math.PI / 6;
 
-const PAIR_MAX_RANK = 45;
+const PAIR_MAX_RANK = 30;
 const PAIR_MIN_SEPARATION = (5 * Math.PI) / 180;
 const PAIR_MAX_SEPARATION = (50 * Math.PI) / 180;
 const BUCKETS_PER_RADIAN = 5000;
