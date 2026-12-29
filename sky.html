@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <title>Sky view - Dobnudge</title>
+    <script type="module" crossorigin src="./assets/sky-xXA8G6lG.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-BnyTyFZV.js">
+    <link rel="stylesheet" crossorigin href="./assets/sky-DBjhS99P.css">
+  </head>
+  <body>
+    <canvas id="sky" role="img" aria-label="Map of the sky in the direction of the phone"></canvas>
+
+    <div id="hud" hidden>
+      <button id="status" type="button"></button>
+      <section id="card">
+        <button id="close-card" type="button" aria-label="Close" hidden>×</button>
+        <h1 id="object"></h1>
+        <p id="facts"></p>
+        <p id="where"></p>
+        <div class="buttons" id="main-buttons">
+          <button id="align" type="button">Align</button>
+          <button id="follow" type="button">Look around</button>
+        </div>
+      </section>
+
+      <section id="align-panel" hidden>
+        <h2>Align</h2>
+        <p id="align-help"></p>
+        <div id="candidates"></div>
+        <div class="buttons">
+          <button id="mark" type="button">Mark</button>
+          <button id="reset" type="button">Reset</button>
+          <button id="align-done" type="button">Done</button>
+        </div>
+      </section>
+    </div>
+
+    <main id="start">
+      <h1>Sky view</h1>
+      <p>Hold the phone up to the sky to see what is there. No telescope needed.</p>
+      <p>Your phone will ask for motion and location. Your location stays on the phone.</p>
+      <p id="start-message" role="status"></p>
+      <button id="start-button" type="button">Start</button>
+      <form id="place-form" hidden>
+        <p>Enter where you are, in degrees. The nearest whole degree is close enough. South and west are negative.</p>
+        <label>Latitude <input id="lat" type="text" inputmode="text" autocomplete="off" placeholder="51.5" required /></label>
+        <label>Longitude <input id="lon" type="text" inputmode="text" autocomplete="off" placeholder="-0.1" required /></label>
+        <button type="submit">Show the sky</button>
+      </form>
+      <p><a href="./index.html">Back to Dobnudge</a></p>
+    </main>
+
+    <section id="details" hidden>
+      <h2>Sensors</h2>
+      <p>Useful for a bug report. It leaves out your location.</p>
+      <pre id="report"></pre>
+      <div class="buttons">
+        <button id="copy" type="button">Copy</button>
+        <button id="change-place" type="button">Change location</button>
+        <button id="details-close" type="button">Close</button>
+      </div>
+      <h2>Data</h2>
+      <ul id="credits"></ul>
+      <p><a href="./index.html">Back to Dobnudge</a></p>
+    </section>
+  </body>
+</html>
