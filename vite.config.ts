@@ -4,6 +4,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: "./",
   build: {
-    rolldownOptions: { input: ["index.html", "sky.html"] },
+    rolldownOptions: { input: ["index.html", "camera.html", "sky.html"] },
   },
 });
