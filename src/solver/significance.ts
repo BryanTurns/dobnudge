@@ -9,8 +9,14 @@
  * tolerances tried gives the expected number of accidental matches this good, per image.
  */
 
-/** The search accepts a pose below this expected number of accidental matches, as a power of ten. */
-export const MAX_LOG10_FALSE_MATCHES = -4;
+/**
+ * The search accepts a pose below this expected number of accidental matches, as a power of ten.
+ *
+ * In 7200 images with no solution, the estimate was about ten times too cautious down to 1e-2. It was
+ * only about right at 1e-4, where one image got through. Real star patterns are not fully random, so
+ * the limit is set well below the rate of wrong answers that would be acceptable.
+ */
+export const MAX_LOG10_FALSE_MATCHES = -6;
 
 const TOLERANCES = [1, 1.5, 2.5, 4];
 const DEPTHS = [1, 2, 4, 8];

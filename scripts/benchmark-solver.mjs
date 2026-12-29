@@ -1,5 +1,6 @@
 // Measures the star solver on synthetic images, on all but two CPU cores.
 // Usage: node scripts/benchmark-solver.mjs [trials per row] [suite] [other star list .json]
+// Set SEED to another number for fresh random images.
 // Suites: count, stress, hint, fake, all. The star list replaces the solver's own catalog as the true sky.
 import { readFileSync } from "node:fs";
 import { availableParallelism, cpus } from "node:os";
@@ -126,7 +127,7 @@ if (isMainThread) {
   prepareSolver();
   rows.forEach((row, r) => {
     for (let trial = index; trial < row.trials; trial += threads) {
-      const random = synthetic.seededRandom(1 + r * 1_000_003 + trial * 7919);
+      const random = synthetic.seededRandom(Number(process.env.SEED ?? 1) + r * 1_000_003 + trial * 7919);
       const camera = { ...synthetic.randomCamera(random, row.frame), ...row.camera };
       if (row.center) camera.center = { ra: (row.center[0] * Math.PI) / 180, dec: (row.center[1] * Math.PI) / 180 };
       const stars = row.fake
