@@ -93,6 +93,21 @@ test("a wrong lens or direction hint does not stop or mislead it", () => {
   }
 });
 
+test("recovers when the previous lens has the wrong distortion", () => {
+  let solved = 0;
+  for (let seed = 800; seed < 810; seed++) {
+    const random = seededRandom(seed);
+    const camera = { ...randomCamera(random), k1: 0.03 };
+    const { stars } = syntheticField(random, camera, rows, { ...TYPICAL_FIELD, real: 20 });
+    const previous = { camera: { ...camera, k1: -0.01 }, rotation: trueRotation(camera), matchedStars: 20, rmsPx: 1 };
+    const solution = solveStars(stars, camera.width, camera.height, { previous });
+    if (!solution) continue;
+    solved++;
+    expect(pointingError(solution, camera).corner).toBeLessThan(WRONG_DEGREES);
+  }
+  expect(solved).toBeGreaterThanOrEqual(9);
+});
+
 test("a direction hint finds the same pose", () => {
   for (let seed = 600; seed < 610; seed++) {
     const random = seededRandom(seed);

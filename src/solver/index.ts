@@ -11,6 +11,7 @@ export interface SolveOptions {
   /**
    * An earlier solution from the same camera, zoom and resolution. Only its lens is reused, so it
    * stays valid after the telescope moves. It makes solving faster and lets it work with fewer stars.
+   * Best taken from a solve that matched a dozen stars or more.
    */
   previous?: Solution;
   /**
@@ -95,7 +96,8 @@ export function solveWithReport(
   for (const s of searches) {
     const report = search(getCatalog(), image, width, height, s.prior, s.near, searches.length);
     if (report.log10FalseMatches < best.log10FalseMatches) best = report;
-    if (report.solution || report.log10FalseMatches < CERTAIN_LOG10) return report;
+    // A certain match can still be too imprecise, perhaps because the given lens is wrong. Try the next.
+    if (report.solution) return report;
   }
   return best;
 }
