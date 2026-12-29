@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bodyPosition, SOLAR_SYSTEM } from "../sky";
+import { catalogStars } from "../solver/stars";
 import { toVector } from "../geometry";
 import type { Vec3 } from "../types";
 import { constellationFigures } from "./constellations";
@@ -64,6 +65,16 @@ describe("objects", () => {
     expect(names).not.toContain("Sun");
   });
 
+  it("never offers a star without a name, however bright", () => {
+    const all = buildStars(now, catalogStars());
+    const bright = all.filter((s) => !s.label && s.magnitude! < 2.6);
+    expect(bright.length).toBeGreaterThan(0);
+    for (const { vector } of bright) {
+      const names = alignmentCandidates(all, (v) => v, vector, Math.asin(vector[2]), 12 * DEG).map((o) => o.label);
+      expect(names).not.toContain("");
+    }
+  });
+
   it("offers only stars at about the right altitude, the nearest bright one first", () => {
     const frame = earthFromSky(GREENWICH, now);
     const toEarth = (v: Vec3) => apply(frame, v);
@@ -72,6 +83,17 @@ describe("objects", () => {
     const found = alignmentCandidates(stars, toEarth, earthVector(az + 15 * DEG, alt), alt, 12 * DEG);
     expect(found[0]!.id).toBe("Vega");
     for (const o of found) expect(Math.abs(Math.asin(toEarth(o.vector)[2]) - alt) / DEG).toBeLessThanOrEqual(12);
+  });
+});
+
+describe("the solver's catalog", () => {
+  it("adds faint stars without doubling the named ones", () => {
+    const all = buildStars(now, catalogStars());
+    expect(all.length).toBeGreaterThan(8000);
+    const unnamed = all.filter((s) => !s.label);
+    for (const id of ["Sirius", "Vega", "Arcturus", "Polaris", "Betelgeuse"]) {
+      expect(unnamed.some((s) => angleBetween(s.vector, star(id).vector) < 0.05 * DEG), id).toBe(false);
+    }
   });
 });
 
