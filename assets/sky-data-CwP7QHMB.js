@@ -1,4 +1,4 @@
-import{a as so,i as uo,n as ns,o as rs,r as i,t as a}from"./sky-xXA8G6lG.js";var o=`IC 1;2.113;27.718;**;Peg
+import{a as so,i as uo,n as ns,o as rs,r as i,t as a}from"./sky-KfLkbFOk.js";var o=`IC 1;2.113;27.718;**;Peg
 IC 2;2.754;-12.823;G;Cet;15.5;B;1;0.3
 IC 3;3.025;-0.415;G;Psc;14.8;B;0.9;0.7
 IC 4;3.362;17.486;G;Peg;14.1;B;1.2;0.8
