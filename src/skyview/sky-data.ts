@@ -129,7 +129,7 @@ export function alignmentCandidates(
   const score = (o: SkyObject) => angleBetween(toEarth(o.vector), aim) / (20 * DEG) + Math.max(-1, o.magnitude!);
   return objects
     .filter((o) => {
-      if (o.kind === "sun" || o.kind === "deep-sky" || o.magnitude === null || o.magnitude > 2.6) return false;
+      if (!o.label || o.kind === "sun" || o.kind === "deep-sky" || o.magnitude === null || o.magnitude > 2.6) return false;
       const alt = Math.asin(toEarth(o.vector)[2]);
       return alt > 0 && Math.abs(alt - altitude) <= maxDifference;
     })

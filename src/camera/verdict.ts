@@ -1,7 +1,10 @@
 import type { LevelStats } from "./luminance";
 import type { StackResult } from "./run";
 
-/** For telescope mode, which matches stars to a catalog. Provisional. The star solver will show how many it really needs. */
+/**
+ * For telescope mode. On synthetic images the star solver solves at least 99% with 15 real stars and
+ * about 92% with 8, then drops off quickly. Provisional until it has been tried on real photos.
+ */
 export const ENOUGH_STARS = 15;
 export const FEWEST_STARS = 8;
 

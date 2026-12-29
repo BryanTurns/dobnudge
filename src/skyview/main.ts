@@ -19,7 +19,7 @@ const log = new SensorLog();
 const view: View = { width: 1, height: 1, fov: 65 * DEG };
 
 // Loaded apart from the page, because the catalogs are large.
-const loading = Promise.all([import("./sky-data"), import("../sky/credits")]);
+const loading = Promise.all([import("./sky-data"), import("../sky/credits"), import("../solver/stars")]);
 loading.catch(() => {}); // Reported by start().
 
 interface Sky {
@@ -178,8 +178,8 @@ async function start(at: Place): Promise<void> {
   const say = (text: string) => ["start-message", "place-message"].forEach((id) => setText(id, text));
   say("Loading the sky…");
   try {
-    const [data, { DATA_CREDITS }] = await loading;
-    sky ??= { data, stars: data.buildStars(new Date()), deepSky: data.buildDeepSky() };
+    const [data, { DATA_CREDITS }, { catalogStars }] = await loading;
+    sky ??= { data, stars: data.buildStars(new Date(), catalogStars()), deepSky: data.buildDeepSky() };
     showCredits(DATA_CREDITS);
   } catch {
     say("The star catalog did not load. Reload the page while online.");

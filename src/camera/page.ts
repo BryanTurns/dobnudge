@@ -291,7 +291,7 @@ async function renderResult(run: FinishedRun): Promise<void> {
       ? `${plural(stars, "star").replace(/^\d+ /, "")} in a ${stackName(final)} stack. ${movingIn(final.stars)} shown to drift with the sky.`
       : "No stack to count";
     verdict.textContent = title;
-    detail.textContent = `${text} This goal is provisional. ${ENOUGH_STARS} is roughly every star down to magnitude 3.5 in this view, which should leave spares for matching. Under ${FEWEST_STARS} is too few to rule out a wrong match.`;
+    detail.textContent = `${text} In simulated tests, ${ENOUGH_STARS} stars were nearly always enough to work out where the camera points. ${FEWEST_STARS} usually were, and fewer often were not. Real photos may need more.`;
   } else {
     const lit = levels.medianCode > 40;
     $("result-label").textContent = final ? `false ${stars === 1 ? "detection" : "detections"} in a ${stackName(final)} stack` : "No stack to check";
