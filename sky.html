@@ -13,16 +13,20 @@
 
     <div id="hud" hidden>
       <button id="status" type="button"></button>
-      <section id="card">
-        <button id="close-card" type="button" aria-label="Close" hidden>×</button>
-        <h1 id="object"></h1>
-        <p id="facts"></p>
-        <p id="where"></p>
-        <div class="buttons" id="main-buttons">
+      <div id="bottom">
+        <section id="card">
+          <button id="close-card" type="button" aria-label="Close">×</button>
+          <h1 id="object"></h1>
+          <p id="facts"></p>
+          <p id="where"></p>
+        </section>
+        <button id="show-card" type="button" hidden>Show info</button>
+        <div id="controls">
+          <button id="follow" type="button" role="switch" aria-checked="false">Follow phone</button>
           <button id="align" type="button">Align</button>
-          <button id="follow" type="button">Look around</button>
+          <button id="change-place" type="button">Location</button>
         </div>
-      </section>
+      </div>
 
       <section id="align-panel" hidden>
         <h2>Align</h2>
@@ -42,14 +46,22 @@
       <p>Your phone will ask for motion and location. Your location stays on the phone.</p>
       <p id="start-message" role="status"></p>
       <button id="start-button" type="button">Start</button>
-      <form id="place-form" hidden>
-        <p>Enter where you are, in degrees. The nearest whole degree is close enough. South and west are negative.</p>
+      <p><a href="./index.html">Back to Dobnudge</a></p>
+    </main>
+
+    <section id="place-panel" hidden>
+      <h1>Location</h1>
+      <p>Your location stays on the phone.</p>
+      <button id="locate" type="button">Use my current location</button>
+      <p id="place-message" role="status"></p>
+      <form id="place-form">
+        <p>Or enter it in degrees. The nearest whole degree is close enough. South and west are negative.</p>
         <label>Latitude <input id="lat" type="text" inputmode="text" autocomplete="off" placeholder="51.5" required /></label>
         <label>Longitude <input id="lon" type="text" inputmode="text" autocomplete="off" placeholder="-0.1" required /></label>
         <button type="submit">Show the sky</button>
       </form>
-      <p><a href="./index.html">Back to Dobnudge</a></p>
-    </main>
+      <button id="place-cancel" type="button">Cancel</button>
+    </section>
 
     <section id="details" hidden>
       <h2>Sensors</h2>
@@ -57,7 +69,6 @@
       <pre id="report"></pre>
       <div class="buttons">
         <button id="copy" type="button">Copy</button>
-        <button id="change-place" type="button">Change location</button>
         <button id="details-close" type="button">Close</button>
       </div>
       <h2>Data</h2>
