@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <title>Dobnudge camera test</title>
+  </head>
+  <body>
+    <main>
+      <h1>Camera test</h1>
+
+      <section id="welcome">
+        <p>Finds out whether this phone's live camera can see enough stars for telescope mode, which works out where the scope points by matching stars. Other parts of Dobnudge don't depend on the answer. Photos stay on the phone.</p>
+        <p id="notice" role="alert" hidden></p>
+        <button id="open" class="primary">Start camera</button>
+      </section>
+
+      <section id="viewer" hidden>
+        <video id="video" playsinline muted autoplay></video>
+        <p id="camera-info"></p>
+      </section>
+
+      <section id="setup" hidden>
+        <p id="setup-notice" role="alert" hidden></p>
+        <ol>
+          <li>Clamp or prop the phone facing the sky.</li>
+          <li>Lock the screen rotation in Control Center.</li>
+          <li>Tap once, then let go. The run starts after 5 seconds.</li>
+        </ol>
+        <button id="run-sky" class="primary">Start sky run</button>
+        <button id="run-covered">Start lens-covered run</button>
+        <p class="hint">After the sky run, cover the lens completely and do a lens-covered run. Any stars it counts are false.</p>
+        <details>
+          <summary>Run and camera settings</summary>
+          <label>Seconds of frames to collect. Large frames take up to twice as long.
+            <select id="length">
+              <option value="16">16 s</option>
+              <option value="32">32 s</option>
+              <option value="64" selected>64 s</option>
+              <option value="128">128 s</option>
+            </select>
+          </label>
+          <label>Resolution
+            <select id="size">
+              <option value="3840x2160">Up to 4K</option>
+              <option value="1920x1080">1080p</option>
+              <option value="1920x1440">1920 × 1440, taller view</option>
+            </select>
+          </label>
+          <label>Camera <select id="lens"></select></label>
+          <label class="check"><input type="checkbox" id="auto-rate" checked /> Try slower frame rates before a sky run and keep the brightest</label>
+          <div id="controls"></div>
+        </details>
+      </section>
+
+      <section id="running" hidden aria-live="off">
+        <p id="run-title"></p>
+        <p id="run-count" class="count">–</p>
+        <p id="run-label"></p>
+        <progress id="run-progress" max="1" value="0"></progress>
+        <p id="run-status"></p>
+        <button id="stop">Stop</button>
+      </section>
+
+      <section id="result" hidden>
+        <div id="summary">
+          <p id="result-count" class="count"></p>
+          <p id="result-label"></p>
+          <div id="verdict"></div>
+          <p id="result-notice" role="alert" hidden></p>
+          <button id="share" class="primary">Share image and data</button>
+          <div class="row">
+            <a id="save-image" class="button">Save image</a>
+            <a id="save-data" class="button">Save data</a>
+          </div>
+          <button id="again">New run</button>
+        </div>
+        <div id="evidence">
+          <h2>Stars by stack length</h2>
+          <p class="hint">Tap a row to see that image.</p>
+          <div id="stacks"></div>
+          <div id="image-box"><canvas id="image"></canvas></div>
+          <button id="zoom">Show full size</button>
+          <p id="legend" class="hint"></p>
+          <h2>Can this count be trusted?</h2>
+          <dl id="trust"></dl>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/camera/page.ts"></script>
+  </body>
+</html>
