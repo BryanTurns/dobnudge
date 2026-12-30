@@ -24,6 +24,10 @@ npm test
 npm run build
 ```
 
+The built app saves itself on the phone after the first visit, so it opens without a
+connection. `npm run dev` leaves that out. Try it with `npm run build` and
+`npx vite preview`.
+
 Phone cameras and motion sensors only work on pages served over HTTPS.
 
 `camera.html` is a test page that counts the stars a phone's live camera can see.

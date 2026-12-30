@@ -4,16 +4,23 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>Dobnudge</title>
-    <style>
-      body { margin: 0; padding: 24px 16px; background: #000; color: #f33; font: 17px/1.5 system-ui, sans-serif; }
-      a { color: #f33; }
-    </style>
+    <link rel="stylesheet" href="./src/offline/start.css" />
   </head>
   <body>
-    <h1>Dobnudge</h1>
-    <p>The telescope finder is still being built.</p>
-    <p><a href="./sky.html">Sky view</a>: hold up your phone to see what is in the sky. No telescope needed.</p>
-    <p><a href="./camera.html">Camera test</a>: check how many stars your phone's camera can see.</p>
+    <main>
+      <h1>Dobnudge</h1>
+      <a class="mode" href="./sky.html"><strong>Sky view</strong> Hold up your phone to see what is in the sky. No telescope needed.</a>
+      <a class="mode" href="./camera.html"><strong>Camera test</strong> Check how many stars your phone's camera can see.</a>
+      <p>The telescope finder is still being built.</p>
+      <p id="offline" role="status"></p>
+      <p id="install">To keep it on an iPhone, tap Share in Safari, then Add to Home Screen. Open it from the icon once while you still have a connection.</p>
+    </main>
+    <script type="module" src="./src/offline/start.ts"></script>
   </body>
 </html>

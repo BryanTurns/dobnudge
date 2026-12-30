@@ -1,3 +1,4 @@
+import "../offline/register";
 import type { Place } from "../sky";
 import type { Mat3, Pixel, Vec3 } from "../types";
 import { MAX_ALIGN_ALTITUDE, MAX_TILT } from "./alignment";
