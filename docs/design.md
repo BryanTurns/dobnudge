@@ -108,6 +108,21 @@ puts Arcturus and Polaris. The eight are regression tests in
 
 `node scripts/solve-photos.mjs photo.jpg` tries any photo.
 
+## Working offline
+
+`npm run build` writes `sw.js`, a service worker listing every file in the build
+with its hash. The first visit saves them all, and later visits use the saved copy.
+
+- **Updates** download in the background and show the next time a page is opened.
+  The start page reloads by itself. The previous version is kept, so an open page
+  can still load its own scripts.
+- **All or nothing.** A version is only used once every file has arrived and matches
+  its hash. A proxy that rewrites the pages would therefore stop the app being saved.
+- **The start page checks the saved files** before it says "Ready for offline use".
+  A Home Screen app may have its own storage, so it needs one visit of its own.
+
+The icon's source is `docs/icon.svg`.
+
 ## Sky view
 
 **Search.** Following the phone, an arrow around the ring points to the object
@@ -156,6 +171,7 @@ telescope. The page says "approximate" until it is aligned.
 | `src/solver/` | Star catalog, pattern matching, pose fit |
 | `src/sky/` | Targets, comets, time and alt/az, push directions |
 | `src/skyview/` | Sky view: motion sensors, alignment, the drawn sky, `sky.html` |
+| `src/offline/` | Start page, service worker |
 | `src/app/` | The interface that joins them |
 
 `src/solver/` and `src/sky/` must not touch the DOM, so they can run in a worker,

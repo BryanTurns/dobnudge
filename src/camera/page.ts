@@ -1,3 +1,4 @@
+import "../offline/register";
 import "./page.css";
 import type { CatalogEntry, Place } from "../sky";
 import { constellationIn, describePush, findTargets, inPicture, landmarks, targetPosition } from "./aim";

@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <title>Dobnudge camera test</title>
   </head>
   <body>
@@ -15,6 +19,7 @@
         <p>Finds out whether this phone's live camera can see enough stars for telescope mode, which works out where the scope points by matching stars. Other parts of Dobnudge don't depend on the answer. Photos stay on the phone.</p>
         <p id="notice" role="alert" hidden></p>
         <button id="open" class="primary">Start camera</button>
+        <p><a href="./index.html">Back to Dobnudge</a></p>
       </section>
 
       <section id="viewer" hidden>
