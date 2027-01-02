@@ -4,8 +4,9 @@ Turns a phone clamped to a Dobsonian telescope into a push-to finder. The phone
 photographs the stars, works out where the scope points, and tells you which way
 to push it to reach a deep-sky object or comet.
 
-**Status: early. There is nothing to use at the telescope yet.** Whether a phone
-browser can see enough stars is still being tested.
+**Status: early.** An iPhone's live camera has been shown to see enough stars. The
+telescope finder (`live.html`) is built on that, but hasn't been tried on a
+telescope yet.
 
 **Sky view** is a second mode that needs no telescope: hold up the phone and it
 names the stars, planets and constellations in that direction. It hasn't been

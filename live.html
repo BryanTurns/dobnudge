@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <title>Dobnudge telescope finder</title>
+  </head>
+  <body>
+    <main>
+      <section id="welcome">
+        <h1>Telescope finder</h1>
+        <p id="notice" role="alert" hidden></p>
+        <ol>
+          <li>Clamp the phone to the tube, upright, with its rear camera facing the same way as the telescope.</li>
+          <li>Lock the screen rotation in Control Center.</li>
+          <li>Tap Start and allow motion, camera and location. They stay on the phone.</li>
+        </ol>
+        <button id="start" class="primary">Start</button>
+        <p><a href="./index.html">Back to Dobnudge</a></p>
+      </section>
+
+      <section id="align" hidden>
+        <h1>Line up the phone</h1>
+        <div id="align-pick">
+          <p>Center a bright star you know in the eyepiece, then tap its name.</p>
+          <div id="stars" class="list"></div>
+          <button id="skip">Skip for now</button>
+          <p id="skip-hint" class="hint">Skipping guides the middle of the camera's picture, which can be several degrees off.</p>
+        </div>
+        <div id="align-wait" hidden>
+          <p id="align-text" class="big" role="status"></p>
+          <button id="align-cancel">Cancel</button>
+        </div>
+      </section>
+
+      <section id="guide" hidden>
+        <div id="target-row">
+          <h1 id="target-name"></h1>
+          <button id="change">Change</button>
+        </div>
+        <div id="arrows">
+          <div id="turn" class="arrow"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 92 50H67V94H33V50H8Z" /></svg><p></p></div>
+          <div id="tilt" class="arrow"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6 92 50H67V94H33V50H8Z" /></svg><p></p></div>
+        </div>
+        <p id="message" class="big" role="status"></p>
+        <p id="aligned" class="hint"></p>
+        <button id="realign">Line up again</button>
+      </section>
+
+      <section id="search" hidden>
+        <h1>Where to?</h1>
+        <input id="query" type="search" placeholder="M42, Saturn, Pleiades" aria-label="Object to find" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <div id="matches" class="list"></div>
+      </section>
+
+      <section id="viewer" hidden>
+        <p id="status"></p>
+        <video id="video" playsinline muted autoplay></video>
+      </section>
+    </main>
+    <script type="module" src="./src/live/main.ts"></script>
+  </body>
+</html>

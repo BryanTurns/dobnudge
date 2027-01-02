@@ -38,7 +38,11 @@ frames may show only the brightest stars. The first thing to find out is whether
 adding up many live frames reveals enough stars to solve. The camera test page
 exists to answer that on a real phone under a real sky.
 
-If it fails, the fallbacks are:
+**Result, 2 January 2027:** it works on an iPhone at 2160 × 3840. Two seconds of
+frames solved with no hint, matching 17 stars. One frame solved once the lens was
+known. All were within 1.5′ of the 64-second answer. This is one phone under one sky.
+
+If it fails elsewhere, the fallbacks are:
 
 1. The photo picker (`<input type="file" capture>`), which opens the camera from
    the page. It still means touching the phone.
@@ -56,6 +60,29 @@ as the phone doesn't move on the tube.
 
 A calibration is only valid for the same camera, zoom, resolution and
 orientation. A live frame and a Camera app photo need separate calibrations.
+
+## Live guidance
+
+`live.html` joins two sources, because each fails where the other works:
+
+- **The stars** give the true direction, but only while the scope rests. `FixFinder`
+  adds up 1 s of video and solves it. If that fails it goes on to 2, 3 and 4 s, then
+  starts over.
+- **The motion sensors** follow a push smoothly, but drift. `Tracker` turns the last
+  star fix by the rotation measured since. Only differences are used, so the compass
+  and the arbitrary zero of `alpha` don't matter. The next fix replaces it all.
+
+While the sensors report movement, frames are dropped, because the stars are smeared.
+Without motion access everything still works, but the arrows only update at rest.
+
+There is one arrow for each axis of a Dobsonian. "On target" means within 0.3°, and
+only appears once the stars confirm it.
+
+The alignment is kept for 12 hours, in case Safari reloads the page. It is wrong if
+the phone was moved on the tube since, so the page says when it was made.
+
+To find out at the telescope: how far the sensors drift during a push, how fast 4K
+frames are solved on the phone, and what it does to heat and battery.
 
 ## Accuracy budget
 
@@ -171,9 +198,9 @@ telescope. The page says "approximate" until it is aligned.
 | `src/solver/` | Star catalog, pattern matching, pose fit |
 | `src/sky/` | Targets, comets, time and alt/az, push directions |
 | `src/skyview/` | Sky view: motion sensors, alignment, the drawn sky, `sky.html` |
+| `src/live/` | Live guidance: repeated solving, motion tracking, arrows, `live.html` |
 | `src/offline/` | Start page, service worker |
-| `src/app/` | The interface that joins them |
 
 `src/solver/` and `src/sky/` must not touch the DOM, so they can run in a worker,
 in tests, and possibly in a native app. In `src/skyview/`, only `main.ts` and
-`draw.ts` do.
+`draw.ts` do. In `src/live/`, only `main.ts` does.
