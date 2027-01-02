@@ -5,7 +5,7 @@ import { offline } from "./scripts/offline-plugin.mjs";
 export default defineConfig({
   base: "./",
   build: {
-    rolldownOptions: { input: ["index.html", "camera.html", "sky.html"] },
+    rolldownOptions: { input: ["index.html", "camera.html", "sky.html", "live.html"] },
   },
   plugins: [offline()],
 });
